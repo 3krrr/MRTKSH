@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light">
+<head>
+<base target="_top">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>미래탐구 수학 성적 조회</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700;900&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --ac:#3b6bff;--ac2:#7c3aed;--ok:#059669;--dn:#ef4444;--wn:#f59e0b;
+  --r:14px;--ez:cubic-bezier(.4,0,.2,1);
+  --bg:#f0f3fa;--su:#fff;--su2:#f5f7fd;--su3:#eef1f9;
+  --bd:rgba(0,0,0,.08);--t:#111827;--t2:#4b5563;--t3:#9ca3af;
+  --s0:0 1px 3px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);
+  --s1:0 4px 16px rgba(0,0,0,.08);--s2:0 8px 32px rgba(0,0,0,.12);--s3:0 20px 60px rgba(0,0,0,.16);
+}
+[data-theme=dark]{
+  --bg:#0c0e1a;--su:#131625;--su2:#1a1d2e;--su3:#1f2237;
+  --bd:rgba(255,255,255,.07);--t:#e8eaf6;--t2:#8b92b0;--t3:#4a5175;
+  --s0:0 1px 3px rgba(0,0,0,.3);--s1:0 4px 16px rgba(0,0,0,.4);--s2:0 8px 32px rgba(0,0,0,.5);--s3:0 20px 60px rgba(0,0,0,.6);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Noto Sans KR",sans-serif;background:var(--bg);color:var(--t);min-height:100vh}
+
+/* 로딩 */
+#ld{position:fixed;inset:0;background:#f0f3fa;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:9999}
+[data-theme=dark] #ld{background:#0c0e1a}
+.spin{width:36px;height:36px;border:3px solid rgba(59,107,255,.2);border-top-color:#3b6bff;border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+#ld p{font-size:.85rem;color:#9ca3af}
+
+/* 로그인 */
+#lw{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;display:none}
+#lw::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(59,107,255,.12),transparent 70%);pointer-events:none}
+.lb{background:var(--su);border:1px solid var(--bd);border-radius:22px;box-shadow:var(--s3);padding:48px 40px;width:100%;max-width:420px;position:relative;z-index:1}
+.llogo{font-family:"Syne",sans-serif;font-size:1.5rem;font-weight:800;color:var(--t);margin-bottom:6px}
+.llogo span{color:var(--ac)}
+.lsub{font-size:.85rem;color:var(--t3);margin-bottom:36px}
+.fld{margin-bottom:16px}
+.fld label{display:block;font-size:.8rem;font-weight:600;color:var(--t2);margin-bottom:6px}
+.fld input{width:100%;padding:12px 16px;background:var(--su2);border:1.5px solid var(--bd);border-radius:10px;color:var(--t);font-family:inherit;font-size:.9rem;outline:none;transition:border-color .2s}
+.fld input:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgba(59,107,255,.15)}
+.lbtn{width:100%;padding:13px;background:var(--ac);color:#fff;border:none;border-radius:10px;font-family:inherit;font-size:.95rem;font-weight:700;cursor:pointer;margin-top:8px;transition:.2s}
+.lbtn:hover{background:#2a57ee;transform:translateY(-1px);box-shadow:0 4px 16px rgba(59,107,255,.4)}
+.lerr{color:var(--dn);font-size:.8rem;margin-top:10px;text-align:center;display:none}
+
+/* 앱 */
+#app{display:none}
+header{position:sticky;top:0;z-index:200;height:60px;display:flex;align-items:center;gap:12px;padding:0 24px;background:rgba(255,255,255,.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--bd)}
+[data-theme=dark] header{background:rgba(19,22,37,.92)}
+.hlogo{font-family:"Syne",sans-serif;font-size:1.15rem;font-weight:800;color:var(--t);flex-shrink:0}
+.hlogo span{color:var(--ac)}
+.hi{flex:1;display:flex;align-items:center;gap:8px;overflow:hidden;min-width:0}
+.hbg{padding:4px 11px;border-radius:20px;font-size:.76rem;font-weight:700;background:var(--su2);border:1px solid var(--bd);color:var(--t2);white-space:nowrap;flex-shrink:0}
+.hbg.adm{background:linear-gradient(135deg,#3b6bff,#7c3aed);color:#fff;border:none}
+.hbg.stu{background:linear-gradient(135deg,#059669,#0d9488);color:#fff;border:none}
+.nt{display:flex;gap:3px;background:var(--su2);border-radius:10px;padding:3px;overflow-x:auto}
+.nt::-webkit-scrollbar{display:none}
+.nb{padding:6px 13px;border-radius:7px;border:none;background:transparent;font-family:inherit;font-size:.78rem;font-weight:600;color:var(--t3);cursor:pointer;transition:.2s;white-space:nowrap}
+.nb.on{background:var(--su);color:var(--t);box-shadow:var(--s0)}
+.hr2{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.tth{width:44px;height:26px;background:var(--su2);border:1px solid var(--bd);border-radius:13px;cursor:pointer;position:relative;flex-shrink:0}
+[data-theme=dark] .tth{background:var(--ac);border-color:var(--ac)}
+.tth2{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--t2);font-size:.6rem;display:flex;align-items:center;justify-content:center;transition:transform .3s,background .3s}
+[data-theme=dark] .tth2{transform:translateX(18px);background:#fff}
+.lgb{padding:6px 13px;border-radius:9px;border:1.5px solid var(--bd);background:transparent;color:var(--t2);font-family:inherit;font-size:.78rem;font-weight:600;cursor:pointer;transition:.2s}
+.lgb:hover{border-color:var(--dn);color:var(--dn)}
+
+#main{max-width:1400px;margin:0 auto;padding:24px 20px 80px}
+
+/* 공통 컴포넌트 */
+.sbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--su);border:1px solid var(--bd);border-radius:var(--r);padding:14px 18px;margin-bottom:18px;box-shadow:var(--s0)}
+.sbar label{font-size:.8rem;font-weight:600;color:var(--t2);white-space:nowrap}
+.sbar input[type=number]{padding:6px 10px;border-radius:8px;border:1.5px solid var(--bd);background:var(--su2);color:var(--t);font-family:inherit;font-size:.85rem;outline:none;width:60px}
+.sbar input[type=number]:focus{border-color:var(--ac)}
+.ssep{flex:1}
+.abtn{padding:7px 16px;border-radius:8px;background:var(--ac);color:#fff;border:none;font-family:inherit;font-size:.8rem;font-weight:700;cursor:pointer;transition:.2s}
+.abtn:hover{background:#2a57ee}
+
+.strow{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px;margin-bottom:18px}
+.stc{background:var(--su);border:1px solid var(--bd);border-radius:var(--r);padding:16px 18px;box-shadow:var(--s0)}
+.stl{font-size:.72rem;font-weight:600;color:var(--t3);margin-bottom:5px}
+.stv{font-size:1.6rem;font-weight:900;color:var(--t);line-height:1}
+.sts{font-size:.72rem;color:var(--t3);margin-top:3px}
+
+.tw{background:var(--su);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--s0);overflow:hidden}
+.th2{padding:14px 20px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--bd)}
+.tt2{font-size:.92rem;font-weight:700;color:var(--t);flex:1}
+.sb{padding:7px 12px;border-radius:9px;border:1.5px solid var(--bd);background:var(--su2);color:var(--t);font-family:inherit;font-size:.82rem;outline:none;width:180px}
+.sb:focus{border-color:var(--ac)}
+.dt{width:100%;border-collapse:collapse}
+.dt th{position:sticky;top:0;background:var(--su2);padding:9px 13px;font-size:.75rem;font-weight:700;color:var(--t2);text-align:left;border-bottom:1px solid var(--bd);white-space:nowrap;cursor:pointer;user-select:none}
+.dt th:hover{color:var(--ac)}
+.dt td{padding:9px 13px;font-size:.82rem;color:var(--t);border-bottom:1px solid var(--bd);white-space:nowrap}
+.dt tr:last-child td{border-bottom:none}
+.dt tbody tr:hover{background:var(--su2);cursor:pointer}
+.shi{color:#059669;font-weight:700}.slo{color:#ef4444;font-weight:700}.smd{font-weight:700}
+.tup{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:rgba(5,150,105,.12);color:#059669}
+.tdn{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:rgba(239,68,68,.12);color:#ef4444}
+.tfl{display:inline-flex;align-items:center;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:var(--su3);color:var(--t3)}
+
+/* 학생 대시보드 */
+.sd{max-width:900px;margin:0 auto}
+.shc{background:var(--su);border:1px solid var(--bd);border-radius:20px;padding:24px 28px;margin-bottom:18px;box-shadow:var(--s0);display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.sav{width:58px;height:58px;border-radius:14px;background:linear-gradient(135deg,#3b6bff,#7c3aed);display:flex;align-items:center;justify-content:center;font-size:1.6rem;flex-shrink:0}
+.sin h2{font-size:1.15rem;font-weight:800}
+.sin p{font-size:.82rem;color:var(--t3);margin-top:3px}
+.sst{margin-left:auto;display:flex;gap:16px;text-align:center}
+.ssv{font-size:1.4rem;font-weight:900;color:var(--ac)}
+.ssl{font-size:.68rem;color:var(--t3)}
+.dts{display:flex;gap:4px;background:var(--su2);border-radius:10px;padding:3px;margin-bottom:16px;flex-wrap:wrap}
+.dtb{padding:7px 15px;border-radius:7px;border:none;background:transparent;font-family:inherit;font-size:.8rem;font-weight:600;color:var(--t3);cursor:pointer;transition:.2s}
+.dtb.on{background:var(--su);color:var(--t);box-shadow:var(--s0)}
+.cw{height:230px;margin-bottom:18px}
+.sg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:9px;margin-bottom:18px}
+.si{background:var(--su2);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.sid{font-size:.7rem;color:var(--t3);margin-bottom:3px}
+.siv{font-size:1.3rem;font-weight:900;margin-bottom:2px}
+.sis{font-size:.7rem;color:var(--t3)}
+.at{width:100%;border-collapse:collapse;font-size:.82rem}
+.at th{background:var(--su2);padding:9px 13px;font-weight:700;color:var(--t2);text-align:left;border-bottom:1px solid var(--bd)}
+.at td{padding:9px 13px;border-bottom:1px solid var(--bd)}
+.at tr:last-child td{border-bottom:none}
+.pb{display:flex;align-items:center;gap:8px}
+.pbr{flex:1;height:5px;background:var(--su3);border-radius:3px;overflow:hidden}
+.pbf{height:100%;border-radius:3px;background:linear-gradient(90deg,#3b6bff,#7c3aed)}
+.pbl{font-size:.75rem;font-weight:700;color:var(--ac);min-width:50px;text-align:right}
+
+/* 모달 */
+.mo{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fi .2s}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.md{background:var(--su);border:1px solid var(--bd);border-radius:20px;box-shadow:var(--s3);width:100%;max-width:820px;max-height:90vh;overflow-y:auto;animation:su2 .22s var(--ez)}
+@keyframes su2{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.mh{padding:20px 24px 16px;display:flex;align-items:flex-start;gap:14px;border-bottom:1px solid var(--bd);position:sticky;top:0;background:var(--su);z-index:1}
+.mn{font-size:1.1rem;font-weight:800;color:var(--t)}
+.mm{font-size:.78rem;color:var(--t3);margin-top:3px}
+.mc{margin-left:auto;width:32px;height:32px;border-radius:8px;border:1.5px solid var(--bd);background:transparent;color:var(--t2);font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:.2s}
+.mc:hover{border-color:var(--dn);color:var(--dn)}
+.mb{padding:20px 24px}
+
+/* 관리자 */
+.sec{margin-bottom:28px}
+.sct{font-size:.92rem;font-weight:700;color:var(--t);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.sct::after{content:"";flex:1;height:1px;background:var(--bd)}
+.ag{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.ac2{background:var(--su);border:1px solid var(--bd);border-radius:var(--r);box-shadow:var(--s0);overflow:hidden}
+.ach{padding:14px 18px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:8px}
+.ach h3{font-size:.88rem;font-weight:700;flex:1;color:var(--t)}
+.acb{padding:10px 14px}
+.mt{width:100%;border-collapse:collapse}
+.mt td{padding:5px 7px;font-size:.78rem;border-bottom:1px solid var(--bd)}
+.mt tr:last-child td{border-bottom:none}
+.tts{margin-bottom:14px}
+.ttg{width:100%;text-align:left;background:var(--su);border:1px solid var(--bd);border-radius:11px;padding:13px 18px;font-family:inherit;font-size:.88rem;font-weight:700;color:var(--t);cursor:pointer;display:flex;align-items:center;gap:8px;transition:border-color .2s}
+.ttg:hover{border-color:var(--ac)}
+.ttg.op{border-radius:11px 11px 0 0;border-bottom:none}
+.ttar{margin-left:auto;font-size:.75rem;transition:transform .2s}
+.ttg.op .ttar{transform:rotate(180deg)}
+.ttc{background:var(--su);border:1px solid var(--bd);border-top:none;border-radius:0 0 11px 11px;overflow:hidden;display:none}
+.ttc.op{display:block}
+
+/* 관리자 분석 카드 */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--su);border:1px solid var(--bd);border-radius:var(--r);padding:18px 20px;box-shadow:var(--s0);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;top:-20px;right:-20px;width:80px;height:80px;border-radius:50%;opacity:.06}
+.kpi.blue::before{background:#3b6bff}
+.kpi.green::before{background:#059669}
+.kpi.red::before{background:#ef4444}
+.kpi.purple::before{background:#7c3aed}
+.kpi.orange::before{background:#f59e0b}
+.kpil{font-size:.72rem;font-weight:600;color:var(--t3);margin-bottom:5px}
+.kpiv{font-size:1.8rem;font-weight:900;line-height:1;margin-bottom:3px}
+.kpis{font-size:.72rem;color:var(--t3)}
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.bar-label{font-size:.78rem;color:var(--t2);width:90px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:8px;background:var(--su3);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .6s var(--ez)}
+.bar-val{font-size:.75rem;font-weight:700;width:36px;text-align:right;flex-shrink:0}
+.badge-ok{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:rgba(5,150,105,.12);color:#059669}
+.badge-warn{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:rgba(245,158,11,.12);color:#d97706}
+.badge-bad{display:inline-block;padding:2px 8px;border-radius:20px;font-size:.72rem;font-weight:700;background:rgba(239,68,68,.12);color:#ef4444}
+.chart-card{background:var(--su);border:1px solid var(--bd);border-radius:var(--r);padding:18px 20px;box-shadow:var(--s0);margin-bottom:18px}
+.chart-card-title{font-size:.85rem;font-weight:700;color:var(--t);margin-bottom:14px}
+.chart-h200{height:200px}
+.chart-h160{height:160px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:700px){.two-col{grid-template-columns:1fr}}
+
+.s90{color:#059669}.s80{color:#3b6bff}.s70{color:#f59e0b}.s60{color:#ef4444}
+@media(max-width:600px){
+  .lb{padding:32px 20px}
+  header{padding:0 12px}
+  .nt{display:none}
+  #main{padding:14px 10px 60px}
+  .shc{flex-direction:column;text-align:center}
+  .sst{margin-left:0;justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<div id="ld"><div class="spin"></div><p id="ldm">데이터를 불러오는 중...</p></div>
+
+<div id="lw">
+  <div class="lb">
+    <div class="llogo"><span>미래탐구 수학</span> 성적조회</div>
+    <div class="lsub">이름과 비밀번호를 입력하세요</div>
+    <div class="fld"><label>이름</label><input type="text" id="lid" placeholder="입력..." autocomplete="off"></div>
+    <div class="fld"><label>비밀번호</label><input type="password" id="lpw" placeholder="비밀번호" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="lbtn" onclick="doLogin()">로그인</button>
+    <div class="lerr" id="lerr">아이디 또는 비밀번호가 올바르지 않습니다.</div>
+  </div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="hlogo"><span>미래탐구 수학</span> 성적조회</div>
+    <div class="hi">
+      <div class="hbg" id="ubg"></div>
+      <div class="nt" id="nt"></div>
+    </div>
+    <div class="hr2">
+      <button class="tth" onclick="togTh()"><div class="tth2"><span id="tic">☀️</span></div></button>
+      <button class="lgb" onclick="doLogout()">로그아웃</button>
+    </div>
+  </header>
+  <div id="main"></div>
+</div>
+
+<script>
+var SID='1WwJh86FowA3d10eJmPAphXRa4kK7BcyL45vbmEklsvQ';
+var AK='AIzaSyADxuPBfoEYQVDj6mTPajjVlxRwWwkElEc';
+var AID='admin',APW='123123',SK='3kgs';
+
+var allCls=[],tchMap={},cur=null,ctab=0,sst={c:-1,a:true},sets={},ch=null,ch2=[];
+
+window.addEventListener('load',function(){
+  var th=localStorage.getItem('3kth')||'light';
+  document.documentElement.setAttribute('data-theme',th);
+  setTic(th);
+  try{sets=JSON.parse(localStorage.getItem(SK)||'{}');}catch(e){sets={};}
+  loadAll();
+});
+
+function setLdm(m){var e=document.getElementById('ldm');if(e)e.textContent=m;}
+
+function loadAll(){
+  fetch('https://sheets.googleapis.com/v4/spreadsheets/'+SID+'?key='+AK)
+  .then(function(r){return r.json();})
+  .then(function(meta){
+    if(meta.error)throw new Error(meta.error.message);
+    var names=meta.sheets.map(function(s){return s.properties.title;});
+    var ps=[];
+    if(names.indexOf('설정')>=0){
+      ps.push(fetchSh('설정','A2:B500').then(function(rows){
+        tchMap={};
+        (rows||[]).forEach(function(r){
+          if(r[0]&&r[1])tchMap[r[0].toString().trim()]=r[1].toString().trim();
+        });
+      }));
+    }
+    var csn=names.filter(function(n){return /^[0-9]/.test(n);});
+    csn.forEach(function(sn){
+      ps.push(fetchSh(sn,'A1:ZZ3000').then(function(rows){
+        if(rows&&rows.length){
+          var parsed=parseRows(rows,sn);
+          allCls=allCls.concat(parsed);
+        }
+      }));
+    });
+    return Promise.all(ps);
+  })
+  .then(function(){
+    document.getElementById('ld').style.display='none';
+    document.getElementById('lw').style.display='flex';
+  })
+  .catch(function(e){
+    setLdm('로드 실패: '+e.message);
+  });
+}
+
+function fetchSh(name,range){
+  var enc=encodeURIComponent(name+'!'+range);
+  return fetch('https://sheets.googleapis.com/v4/spreadsheets/'+SID+'/values/'+enc+'?key='+AK)
+    .then(function(r){return r.json();})
+    .then(function(j){return(j.error||!j.values)?[]:j.values;});
+}
+
+// ── PARSE ─────────────────────────────────────
+// 구조:
+// B열(idx1)에 "반명" 텍스트 있는 행 = 헤더행
+//   헤더행: B="반명", C="담당강사"(레이블), F~(idx5~)=시험명
+//   헤더행+1: B=실제반이름, C=실제강사명, D=첫학생명, E=첫학생비번, F~=첫학생성적
+//   헤더행+2~: D=학생명, E=비번, F~=성적
+//   다음 "반명" 행 직전까지
+function parseRows(rows,sn){
+  // 1) "반명" 헤더행 위치 수집
+  var hidx=[];
+  for(var i=0;i<rows.length;i++){
+    var b=rows[i]?rows[i][1]:'';
+    if((b||'').toString().trim()==='반명') hidx.push(i);
+  }
+
+  var out=[];
+  for(var hi=0;hi<hidx.length;hi++){
+    var hRow=hidx[hi];
+    var blockEnd=(hi+1<hidx.length)?hidx[hi+1]-1:rows.length-1;
+
+    // 시험명: 헤더행 F열(idx5)~
+    var hr=rows[hRow]||[];
+    var exDefs=[];
+    for(var c=5;c<hr.length;c++){
+      var enm=(hr[c]||'').toString().trim();
+      if(enm) exDefs.push({col:c,name:enm});
+    }
+
+    // 반이름/강사명: 헤더행 바로 다음 행(hRow+1)의 B,C열만 읽기
+    var ir=rows[hRow+1]||[];
+    var cn=(ir[1]||'').toString().trim();
+    var tc=(ir[2]||'').toString().trim();
+    if(!cn) continue;
+
+    // 학생: hRow+1부터 blockEnd까지 (D열=학생명, E열=비번, F~=성적)
+    // 단 D열이 비어있거나 "반평균"이면 건너뜀
+    var students=[];
+    for(var r=hRow+1;r<=blockEnd;r++){
+      var sr=rows[r];
+      if(!sr) continue;
+      var sname=(sr[3]||'').toString().trim();
+      if(!sname||sname==='반평균') continue;
+      var spw=(sr[4]||'').toString().trim();
+      var sc={};
+      for(var ei=0;ei<exDefs.length;ei++){
+        var ex=exDefs[ei];
+        var raw=(sr[ex.col]||'').toString().trim();
+        var n=parseFloat(raw);
+        sc[ex.name]=isNaN(n)?null:n;
+      }
+      students.push({name:sname,pw:spw,scores:sc});
+    }
+
+    // 모든 학생 null인 시험 제외
+    var vex=[];
+    for(var ei=0;ei<exDefs.length;ei++){
+      var ex=exDefs[ei];
+      for(var si=0;si<students.length;si++){
+        if(students[si].scores[ex.name]!==null){vex.push(ex.name);break;}
+      }
+    }
+    out.push({sn:sn,cn:cn,tc:tc,students:students,exams:vex});
+  }
+  return out;
+}
+
+// ── LOGIN ──────────────────────────────────────
+function doLogin(){
+  var id=document.getElementById('lid').value.trim();
+  var pw=document.getElementById('lpw').value.trim();
+  document.getElementById('lerr').style.display='none';
+  if(!id||!pw){showE('이름과 비밀번호를 입력하세요.');return;}
+  // 관리자
+  if(id===AID&&pw===APW){enterApp({type:'admin',name:'전체 관리자'});return;}
+  // 강사 (설정 시트 기반)
+  if(tchMap[id]!==undefined&&tchMap[id]===pw){enterApp({type:'teacher',name:id});return;}
+  // 학생
+  for(var i=0;i<allCls.length;i++){
+    var cls=allCls[i];
+    for(var j=0;j<cls.students.length;j++){
+      var s=cls.students[j];
+      if(s.name===id&&s.pw===pw){
+        enterApp({type:'student',name:id,cls:cls,stu:s});
+        return;
+      }
+    }
+  }
+  showE('아이디 또는 비밀번호가 올바르지 않습니다.');
+}
+function showE(m){var e=document.getElementById('lerr');e.textContent=m;e.style.display='block';}
+
+function doLogout(){
+  cur=null;ctab=0;killCh();
+  document.getElementById('app').style.display='none';
+  document.getElementById('lw').style.display='flex';
+  document.getElementById('lid').value='';
+  document.getElementById('lpw').value='';
+}
+
+function enterApp(u){
+  cur=u;
+  document.getElementById('lw').style.display='none';
+  document.getElementById('app').style.display='block';
+  var b=document.getElementById('ubg');
+  if(u.type==='admin'){b.textContent='👑 '+u.name;b.className='hbg adm';}
+  else if(u.type==='teacher'){b.textContent='👤 '+u.name;b.className='hbg';}
+  else{b.textContent='🎓 '+u.name;b.className='hbg stu';}
+  buildNav();render();
+}
+
+// ── NAV ────────────────────────────────────────
+function buildNav(){
+  var el=document.getElementById('nt');
+  el.innerHTML='';ctab=0;
+  var tabs=[];
+  if(cur.type==='admin'){
+    tabs=['📊 개요','📋 반별 현황','👨‍🏫 강사 분석','🎓 학생 검색'];
+  } else if(cur.type==='teacher'){
+    var mc=myCls();
+    mc.forEach(function(cls){tabs.push(cls.cn);});
+  }
+  tabs.forEach(function(lb,i){
+    var b=document.createElement('button');
+    b.className='nb'+(i===0?' on':'');
+    b.textContent=lb;
+    b.onclick=function(){ctab=i;updNav();render();};
+    el.appendChild(b);
+  });
+}
+function updNav(){document.querySelectorAll('.nb').forEach(function(el,i){el.classList.toggle('on',i===ctab);});}
+function myCls(){
+  // 강사명 매칭: tc가 cur.name과 같거나 trim 후 같은 경우
+  return allCls.filter(function(c){
+    return c.tc.trim()===cur.name.trim();
+  });
+}
+
+// ── RENDER ─────────────────────────────────────
+function render(){
+  var m=document.getElementById('main');
+  m.innerHTML='';killCh();
+  if(cur.type==='student') renderStu(m);
+  else if(cur.type==='teacher'){
+    var mc=myCls();
+    if(!mc.length){m.innerHTML='<p style="color:var(--t3);padding:40px;text-align:center">담당 반을 찾을 수 없습니다.<br><small style="color:var(--t3)">설정 시트의 강사명과 반 데이터의 강사명이 일치하는지 확인해주세요.</small></p>';return;}
+    renderTch(m,mc[ctab]||mc[0]);
+  } else {
+    if(ctab===0) renderAdmOverview(m);
+    else if(ctab===1) renderAdmClass(m);
+    else if(ctab===2) renderAdmTeacher(m);
+    else renderAdmSearch(m);
+  }
+}
+
+// ════════════════════════════════════════════════
+// 학생 대시보드
+// ════════════════════════════════════════════════
+function renderStu(m){
+  var s=cur.stu,cls=cur.cls;
+  var sc=vsc(s,cls);
+  var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length).toFixed(1):'-';
+  var mx=sc.length?Math.max.apply(null,sc):'-';
+  var mn=sc.length?Math.min.apply(null,sc):'-';
+  var d=document.createElement('div');d.className='sd';
+  d.innerHTML=
+    '<div class="shc"><div class="sav">🎓</div>'+
+    '<div class="sin"><h2>'+s.name+'</h2><p>'+cls.cn+' · 담임 : '+cls.tc+' 선생님</p></div>'+
+    '<div class="sst">'+
+    '<div><div class="ssv">'+avg+'</div><div class="ssl">전체 평균</div></div>'+
+    '<div><div class="ssv" style="color:#059669">'+mx+'</div><div class="ssl">최고점</div></div>'+
+    '<div><div class="ssv" style="color:#ef4444">'+mn+'</div><div class="ssl">최저점</div></div>'+
+    '<div><div class="ssv" style="color:#f59e0b">'+sc.length+'</div><div class="ssl">응시 횟수</div></div>'+
+    '</div></div>'+
+    '<div class="dts">'+
+    '<button class="dtb on" onclick="sDT(0,this)">📊 성적 추이</button>'+
+    '<button class="dtb" onclick="sDT(1,this)">📋 절대평가</button>'+
+    '<button class="dtb" onclick="sDT(2,this)">📈 상대평가</button>'+
+    '<button class="dtb" onclick="sDT(3,this)">🔢 표준점수</button>'+
+    '</div><div id="dc"></div>';
+  m.appendChild(d);
+  sDR(0);
+}
+function sDT(idx,btn){
+  document.querySelectorAll('.dtb').forEach(function(e){e.classList.remove('on');});
+  btn.classList.add('on');killCh();sDR(idx);
+}
+function sDR(idx){
+  var dc=document.getElementById('dc');if(!dc)return;
+  dc.innerHTML='';
+  var s=cur.stu,cls=cur.cls;
+  var pairs=cls.exams.map(function(e){return{e:e,v:s.scores[e]};}).filter(function(p){return p.v!==null&&p.v!==undefined;});
+  if(idx===0){
+    var cd=document.createElement('div');cd.className='cw';
+    var cv=document.createElement('canvas');cv.id='sc0';cd.appendChild(cv);dc.appendChild(cd);
+    var sg=document.createElement('div');sg.className='sg';
+    pairs.forEach(function(p){
+      var cc=p.v>=90?'s90':p.v>=80?'s80':p.v>=70?'s70':'s60';
+      sg.innerHTML+='<div class="si"><div class="sid">'+p.e+'</div><div class="siv '+cc+'">'+p.v+'점</div><div class="sis">절대 '+ag(p.v)+'등급</div></div>';
+    });
+    dc.appendChild(sg);
+    drawCh('sc0',pairs.map(function(p){return p.e;}),pairs.map(function(p){return p.v;}));
+  } else if(idx===1){
+    var rows='';
+    pairs.forEach(function(p){
+      var v=p.v,cc=v>=90?'s90':v>=80?'s80':v>=70?'s70':'s60';
+      rows+='<tr><td style="font-weight:600">'+p.e+'</td><td class="'+cc+'" style="font-weight:900">'+v+'점</td>'+
+        '<td><span class="'+(v>=90?'tup':v>=60?'tfl':'tdn')+'">'+ag(v)+'등급</span></td>'+
+        '<td>'+agl(v)+'</td></tr>';
+    });
+    dc.innerHTML='<div class="tw"><div class="th2"><div class="tt2">📋 절대평가</div></div>'+
+      '<div style="overflow-x:auto"><table class="at"><thead><tr><th>시험명</th><th>점수</th><th>등급</th><th>수우미양가</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div style="padding:10px 16px;background:var(--su2);font-size:.72rem;color:var(--t3)">90↑ 1등급(수) · 80↑ 2등급(우) · 70↑ 3등급(미) · 60↑ 4등급(양) · 60미만 5등급(가)</div></div>';
+  } else if(idx===2){
+    var rows='';
+    pairs.forEach(function(p){
+      var myV=p.v,en=p.e;
+      var cs=cls.students.map(function(st){return st.scores[en];}).filter(function(v){return v!==null&&v!==undefined;});
+      cs.sort(function(a,b){return b-a;});
+      var rank=cs.indexOf(myV)+1,tot=cs.length;
+      var tp=((rank/tot)*100).toFixed(1),bw=(100-parseFloat(tp)).toFixed(1);
+      rows+='<tr><td style="font-weight:600">'+en+'</td><td style="font-weight:700">'+myV+'점</td>'+
+        '<td>'+rank+'등/'+tot+'명</td>'+
+        '<td><div class="pb"><div class="pbr"><div class="pbf" style="width:'+bw+'%"></div></div><div class="pbl">상위 '+tp+'%</div></div></td>'+
+        '<td><span class="'+(rank<=Math.ceil(tot*.11)?'tup':rank<=Math.ceil(tot*.6)?'tfl':'tdn')+'">'+relG(rank,tot)+'등급</span></td></tr>';
+    });
+    dc.innerHTML='<div class="tw"><div class="th2"><div class="tt2">📈 상대평가 (반 내 석차)</div></div>'+
+      '<div style="overflow-x:auto"><table class="at"><thead><tr><th>시험명</th><th>점수</th><th>석차</th><th>백분위</th><th>9등급</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div style="padding:10px 16px;background:var(--su2);font-size:.72rem;color:var(--t3)">반 내 동일 시험 응시자 기준</div></div>';
+  } else {
+    var rows='';
+    pairs.forEach(function(p){
+      var myV=p.v,en=p.e;
+      var cs=cls.students.map(function(st){return st.scores[en];}).filter(function(v){return v!==null&&v!==undefined;});
+      if(cs.length<2){rows+='<tr><td style="font-weight:600">'+en+'</td><td colspan="4" style="color:var(--t3)">응시자 부족</td></tr>';return;}
+      var mean=cs.reduce(function(a,b){return a+b;},0)/cs.length;
+      var sd=Math.sqrt(cs.reduce(function(a,b){return a+(b-mean)*(b-mean);},0)/cs.length);
+      var z=sd>0?(myV-mean)/sd:0;
+      var t=Math.max(20,Math.min(80,Math.round(50+10*z)));
+      var tc=t>=60?'#059669':t>=50?'#3b6bff':t>=40?'#f59e0b':'#ef4444';
+      rows+='<tr><td style="font-weight:600">'+en+'</td><td style="font-weight:700">'+myV+'점</td>'+
+        '<td>'+mean.toFixed(1)+'</td><td>'+sd.toFixed(2)+'</td>'+
+        '<td><span style="font-weight:900;color:'+tc+'">'+t+'</span></td></tr>';
+    });
+    dc.innerHTML='<div class="tw"><div class="th2"><div class="tt2">🔢 표준점수 T-score (반 내 기준)</div></div>'+
+      '<div style="overflow-x:auto"><table class="at"><thead><tr><th>시험명</th><th>내 점수</th><th>반 평균</th><th>표준편차</th><th>T-score</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
+      '<div style="padding:10px 16px;background:var(--su2);font-size:.72rem;color:var(--t3)">T = 50 + 10×Z · 범위 20~80</div></div>';
+  }
+}
+
+// ════════════════════════════════════════════════
+// 강사 뷰
+// ════════════════════════════════════════════════
+function renderTch(m,cls){
+  var sn=sets['tn_'+cls.cn]||3;
+  var sb=document.createElement('div');sb.className='sbar';
+  sb.innerHTML='<label>추세 기준 (최근</label><input type="number" id="tN" value="'+sn+'" min="2" max="20"><label>회)</label><div class="ssep"></div><button class="abtn" id="saveTNBtn">적용 및 저장</button>';
+  m.appendChild(sb);
+  document.getElementById('saveTNBtn').onclick=function(){saveTN(cls.cn);};
+  var le=cls.exams[cls.exams.length-1]||'';
+  var allS=cls.students.map(function(s){return s.scores[le];}).filter(function(v){return v!==null&&v!==undefined;});
+  var avg=allS.length?(allS.reduce(function(a,b){return a+b;},0)/allS.length).toFixed(1):'-';
+  var mx=allS.length?Math.max.apply(null,allS):'-';
+  var mn=allS.length?Math.min.apply(null,allS):'-';
+  var sr=document.createElement('div');sr.className='strow';
+  sr.innerHTML=
+    '<div class="stc"><div class="stl">반 이름</div><div class="stv" style="font-size:.9rem">'+cls.cn+'</div></div>'+
+    '<div class="stc"><div class="stl">학생 수</div><div class="stv">'+cls.students.length+'</div><div class="sts">명</div></div>'+
+    '<div class="stc"><div class="stl">최신 평균</div><div class="stv">'+avg+'</div><div class="sts">'+le+'</div></div>'+
+    '<div class="stc"><div class="stl">최고점</div><div class="stv" style="color:#059669">'+mx+'</div></div>'+
+    '<div class="stc"><div class="stl">최저점</div><div class="stv" style="color:#ef4444">'+mn+'</div></div>'+
+    '<div class="stc"><div class="stl">시험 횟수</div><div class="stv">'+cls.exams.length+'</div></div>';
+  m.appendChild(sr);
+  buildTbl(m,cls,parseInt(sn)||3);
+}
+
+function saveTN(cn){
+  var n=parseInt(document.getElementById('tN').value)||3;
+  sets['tn_'+cn]=n;localStorage.setItem(SK,JSON.stringify(sets));
+  var cls=allCls.find(function(c){return c.cn===cn;});
+  if(cls){var m=document.getElementById('main');m.innerHTML='';killCh();renderTch(m,cls);}
+}
+
+function buildTbl(m,cls,tn){
+  var w=document.createElement('div');w.className='tw';
+  var hd=document.createElement('div');hd.className='th2';
+  hd.innerHTML='<div class="tt2">📋 학생 성적 목록</div><input class="sb" placeholder="학생 검색..." oninput="filtT(this)">';
+  w.appendChild(hd);
+  var sc=document.createElement('div');sc.style.overflowX='auto';
+  var tbl=document.createElement('table');tbl.className='dt';tbl.id='stbl';
+  var thead=document.createElement('thead');
+  var hr=document.createElement('tr');
+  ['#','학생명'].concat(cls.exams).concat(['평균','추세']).forEach(function(col,i){
+    var th=document.createElement('th');th.textContent=col;
+    th.onclick=function(){sortT(i,cls,tn);};hr.appendChild(th);
+  });
+  thead.appendChild(hr);tbl.appendChild(thead);
+  tbl.appendChild(buildTb(cls,tn,''));
+  sc.appendChild(tbl);w.appendChild(sc);m.appendChild(w);
+}
+
+function buildTb(cls,tn,flt){
+  var tb=document.createElement('tbody');
+  var sts=flt?cls.students.filter(function(s){return s.name.indexOf(flt)>=0;}):cls.students;
+  sts.forEach(function(s,i){
+    var tr=document.createElement('tr');tr.dataset.n=s.name;tr.onclick=function(){openMod(s,cls);};
+    var sc=vsc(s,cls);
+    var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length).toFixed(1):'-';
+    var rec=sc.slice(-tn);
+    var tb2='<span class="tfl">-</span>';
+    if(rec.length>=2){
+      var df=rec[rec.length-1]-rec[0];
+      if(df>0)tb2='<span class="tup">▲'+df.toFixed(1)+'</span>';
+      else if(df<0)tb2='<span class="tdn">▼'+Math.abs(df).toFixed(1)+'</span>';
+      else tb2='<span class="tfl">—0</span>';
+    }
+    var cells=[i+1,s.name].concat(cls.exams.map(function(e){
+      var v=s.scores[e];
+      if(v===null||v===undefined)return '';
+      return '<span class="'+(v>=90?'shi':v<60?'slo':'smd')+'">'+v+'</span>';
+    })).concat([avg,tb2]);
+    cells.forEach(function(c,ci){
+      var td=document.createElement('td');
+      if(typeof c==='string'&&c.charAt(0)==='<')td.innerHTML=c;else td.textContent=c;
+      if(ci===1)td.style.fontWeight='600';tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  return tb;
+}
+
+function filtT(inp){
+  var f=inp.value.trim(),t=document.getElementById('stbl');if(!t)return;
+  t.querySelectorAll('tbody tr').forEach(function(tr){tr.style.display=(!f||tr.dataset.n.indexOf(f)>=0)?'':'none';});
+}
+
+function sortT(ci,cls,tn){
+  var t=document.getElementById('stbl');if(!t)return;
+  var tb=t.querySelector('tbody'),rows=Array.from(tb.querySelectorAll('tr'));
+  var asc=sst.c===ci?!sst.a:true;sst={c:ci,a:asc};
+  rows.sort(function(a,b){
+    var at=(a.cells[ci]?a.cells[ci].textContent.trim():'');
+    var bt=(b.cells[ci]?b.cells[ci].textContent.trim():'');
+    var an=parseFloat(at),bn=parseFloat(bt);
+    if(!isNaN(an)&&!isNaN(bn))return asc?an-bn:bn-an;
+    return asc?at.localeCompare(bt):bt.localeCompare(at);
+  });
+  rows.forEach(function(r){tb.appendChild(r);});
+}
+
+// 모달
+function openMod(s,cls){
+  var old=document.getElementById('smod');if(old)old.remove();
+  killCh();
+  var pairs=cls.exams.map(function(e){return{e:e,v:s.scores[e]};}).filter(function(p){return p.v!==null&&p.v!==undefined;});
+  var sc=pairs.map(function(p){return p.v;});
+  var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length).toFixed(1):'-';
+  var mx=sc.length?Math.max.apply(null,sc):'-';
+  var cards=pairs.map(function(p){
+    var cc=p.v>=90?'s90':p.v>=80?'s80':p.v>=70?'s70':'s60';
+    return '<div class="si"><div class="sid">'+p.e+'</div><div class="siv '+cc+'">'+p.v+'점</div><div class="sis">절대 '+ag(p.v)+'등급</div></div>';
+  }).join('');
+  var ov=document.createElement('div');ov.className='mo';ov.id='smod';
+  ov.onclick=function(e){if(e.target===ov)closeMod();};
+  ov.innerHTML='<div class="md"><div class="mh"><div><div class="mn">'+s.name+'</div><div class="mm">'+cls.cn+' · '+cls.tc+' · 평균 '+avg+'점 · 최고 '+mx+'점</div></div><button class="mc" onclick="closeMod()">✕</button></div><div class="mb"><div class="cw"><canvas id="mc0"></canvas></div><div class="sg">'+cards+'</div></div></div>';
+  document.body.appendChild(ov);
+  drawCh('mc0',pairs.map(function(p){return p.e;}),sc);
+}
+function closeMod(){var e=document.getElementById('smod');if(e)e.remove();killCh();}
+function openModById(cn,sn){
+  var cls=allCls.find(function(c){return c.cn===cn;});if(!cls)return;
+  var s=cls.students.find(function(st){return st.name===sn;});if(!s)return;
+  openMod(s,cls);
+}
+document.addEventListener('click',function(e){
+  var tr=e.target.closest&&e.target.closest('.mrow');
+  if(tr){
+    var cn=decodeURIComponent(tr.dataset.cn||'');
+    var sn=decodeURIComponent(tr.dataset.sn||'');
+    openModById(cn,sn);
+  }
+});
+
+// ════════════════════════════════════════════════
+// 관리자 - 개요
+// ════════════════════════════════════════════════
+function renderAdmOverview(m){
+  var totalStu=allCls.reduce(function(a,c){return a+c.students.length;},0);
+  var totalCls=allCls.length;
+  var teachers=uniq(allCls.map(function(c){return c.tc;}).filter(Boolean));
+  var totalEx=allCls.reduce(function(a,c){return a+c.exams.length;},0);
+
+  // 전체 평균 계산
+  var allScores=[];
+  allCls.forEach(function(cls){
+    cls.students.forEach(function(s){
+      vsc(s,cls).forEach(function(v){allScores.push(v);});
+    });
+  });
+  var globalAvg=allScores.length?(allScores.reduce(function(a,b){return a+b;},0)/allScores.length).toFixed(1):'-';
+
+  // 90점 이상 / 60점 미만 비율
+  var hi90=allScores.filter(function(v){return v>=90;}).length;
+  var lo60=allScores.filter(function(v){return v<60;}).length;
+  var pHi=allScores.length?(hi90/allScores.length*100).toFixed(1):0;
+  var pLo=allScores.length?(lo60/allScores.length*100).toFixed(1):0;
+
+  // 시험 입력 활성도 (최근 1개월 내 시험 입력 여부 - 시험명에 날짜 포함 여부로 판단)
+  var activeCls=allCls.filter(function(c){return c.exams.length>0;}).length;
+  var inactiveCls=totalCls-activeCls;
+
+  var sec=document.createElement('div');sec.className='sec';
+
+  // KPI 카드
+  sec.innerHTML='<div class="sct">📊 전체 현황 요약</div>'+
+    '<div class="kpi-grid">'+
+    '<div class="kpi blue"><div class="kpil">전체 학생 수</div><div class="kpiv" style="color:var(--ac)">'+totalStu+'</div><div class="kpis">명</div></div>'+
+    '<div class="kpi green"><div class="kpil">전체 반 수</div><div class="kpiv" style="color:#059669">'+totalCls+'</div><div class="kpis">개 반</div></div>'+
+    '<div class="kpi purple"><div class="kpil">강사 수</div><div class="kpiv" style="color:#7c3aed">'+teachers.length+'</div><div class="kpis">명</div></div>'+
+    '<div class="kpi orange"><div class="kpil">누적 시험 수</div><div class="kpiv" style="color:#f59e0b">'+totalEx+'</div><div class="kpis">회</div></div>'+
+    '<div class="kpi blue"><div class="kpil">전체 평균점수</div><div class="kpiv" style="color:var(--ac)">'+globalAvg+'</div><div class="kpis">점</div></div>'+
+    '<div class="kpi green"><div class="kpil">90점↑ 비율</div><div class="kpiv" style="color:#059669">'+pHi+'%</div><div class="kpis">'+hi90+'건</div></div>'+
+    '<div class="kpi red"><div class="kpil">60점↓ 비율</div><div class="kpiv" style="color:#ef4444">'+pLo+'%</div><div class="kpis">'+lo60+'건</div></div>'+
+    '<div class="kpi orange"><div class="kpil">시험 미입력 반</div><div class="kpiv" style="color:#f59e0b">'+inactiveCls+'</div><div class="kpis">개 반</div></div>'+
+    '</div>';
+
+  // 점수 분포 차트
+  var dist=[0,0,0,0,0]; // 90↑, 80↑, 70↑, 60↑, 60↓
+  allScores.forEach(function(v){
+    if(v>=90)dist[0]++;else if(v>=80)dist[1]++;else if(v>=70)dist[2]++;else if(v>=60)dist[3]++;else dist[4]++;
+  });
+
+  var cc=document.createElement('div');cc.className='two-col';
+
+  var c1=document.createElement('div');c1.className='chart-card';
+  c1.innerHTML='<div class="chart-card-title">점수 분포 현황</div><div class="chart-h200"><canvas id="distChart"></canvas></div>';
+
+  var c2=document.createElement('div');c2.className='chart-card';
+  // 반별 평균 Top 바차트
+  var clsAvgs=allCls.map(function(cls){
+    var sc=[];
+    cls.students.forEach(function(s){sc=sc.concat(vsc(s,cls));});
+    return{cn:cls.cn,avg:sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length):0};
+  }).sort(function(a,b){return b.avg-a.avg;});
+  var barHTML='';
+  clsAvgs.slice(0,8).forEach(function(x){
+    var pct=(x.avg/100*100).toFixed(0);
+    var col=x.avg>=80?'#059669':x.avg>=70?'#3b6bff':x.avg>=60?'#f59e0b':'#ef4444';
+    barHTML+='<div class="bar-row"><div class="bar-label">'+x.cn+'</div>'+
+      '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%;background:'+col+'"></div></div>'+
+      '<div class="bar-val" style="color:'+col+'">'+x.avg.toFixed(1)+'</div></div>';
+  });
+  c2.innerHTML='<div class="chart-card-title">반별 평균점수 (상위 8개 반)</div>'+barHTML;
+
+  cc.appendChild(c1);cc.appendChild(c2);sec.appendChild(cc);
+  m.appendChild(sec);
+
+  // 시험 미입력 / 활동 없는 반 경고
+  var warns=allCls.filter(function(c){return c.exams.length===0;});
+  if(warns.length>0){
+    var wdiv=document.createElement('div');wdiv.className='sec';
+    var whtml='<div class="sct">⚠️ 주의가 필요한 반</div><div class="ag">';
+    warns.forEach(function(cls){
+      whtml+='<div class="ac2"><div class="ach"><h3>'+cls.cn+'</h3><span class="badge-bad">시험 미입력</span></div>'+
+        '<div class="acb" style="font-size:.8rem;color:var(--t3)">담당: '+cls.tc+' · 학생 '+cls.students.length+'명</div></div>';
+    });
+    whtml+='</div>';wdiv.innerHTML=whtml;m.appendChild(wdiv);
+  }
+
+  // 점수 분포 파이차트 렌더
+  setTimeout(function(){
+    var ctx=document.getElementById('distChart');
+    if(!ctx)return;
+    var isDark=document.documentElement.getAttribute('data-theme')==='dark';
+    var tc2=isDark?'#8b92b0':'#6b7280';
+    new Chart(ctx.getContext('2d'),{
+      type:'doughnut',
+      data:{
+        labels:['90점↑','80~89점','70~79점','60~69점','60점↓'],
+        datasets:[{data:dist,backgroundColor:['#059669','#3b6bff','#f59e0b','#f97316','#ef4444'],borderWidth:2,borderColor:isDark?'#131625':'#fff'}]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:tc2,font:{size:11}}}}}
+    });
+  },100);
+}
+
+// ════════════════════════════════════════════════
+// 관리자 - 반별 현황
+// ════════════════════════════════════════════════
+function renderAdmClass(m){
+  var sec=document.createElement('div');sec.className='sec';
+  sec.innerHTML='<div class="sct">📋 반별 성적 현황</div>';
+
+  // 정렬 기준 선택
+  var sb=document.createElement('div');sb.className='sbar';
+  sb.innerHTML='<label>정렬:</label>'+
+    '<select id="clsSort" style="padding:6px 10px;border-radius:8px;border:1.5px solid var(--bd);background:var(--su2);color:var(--t);font-family:inherit;font-size:.83rem;outline:none">'+
+    '<option value="avg_desc">평균 높은 순</option>'+
+    '<option value="avg_asc">평균 낮은 순</option>'+
+    '<option value="stu_desc">학생 많은 순</option>'+
+    '<option value="ex_desc">시험 많은 순</option>'+
+    '<option value="name">반 이름순</option>'+
+    '</select>'+
+    '<div class="ssep"></div>'+
+    '<span style="font-size:.8rem;color:var(--t3)">총 '+allCls.length+'개 반</span>';
+  sec.appendChild(sb);
+
+  var grid=document.createElement('div');grid.className='ag';grid.id='clsGrid';
+  sec.appendChild(grid);m.appendChild(sec);
+
+  document.getElementById('clsSort').onchange=function(){renderClsGrid(this.value);};
+  renderClsGrid('avg_desc');
+}
+
+function renderClsGrid(sortBy){
+  var grid=document.getElementById('clsGrid');if(!grid)return;
+  grid.innerHTML='';
+  var list=allCls.map(function(cls){
+    var sc=[];
+    cls.students.forEach(function(s){sc=sc.concat(vsc(s,cls));});
+    var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length):0;
+    var le=cls.exams[cls.exams.length-1]||'';
+    var lsc=cls.students.map(function(s){var v=s.scores[le];return(v!==null&&v!==undefined)?v:null;}).filter(function(v){return v!==null;});
+    var lAvg=lsc.length?(lsc.reduce(function(a,b){return a+b;},0)/lsc.length).toFixed(1):'-';
+    var lMx=lsc.length?Math.max.apply(null,lsc):'-';
+    var lMn=lsc.length?Math.min.apply(null,lsc):'-';
+    return{cls:cls,avg:avg,lAvg:lAvg,lMx:lMx,lMn:lMn,le:le};
+  });
+
+  list.sort(function(a,b){
+    if(sortBy==='avg_desc')return b.avg-a.avg;
+    if(sortBy==='avg_asc')return a.avg-b.avg;
+    if(sortBy==='stu_desc')return b.cls.students.length-a.cls.students.length;
+    if(sortBy==='ex_desc')return b.cls.exams.length-a.cls.exams.length;
+    return a.cls.cn.localeCompare(b.cls.cn);
+  });
+
+  list.forEach(function(x){
+    var cls=x.cls;
+    var col=x.avg>=80?'#059669':x.avg>=70?'#3b6bff':x.avg>=60?'#f59e0b':'#ef4444';
+    var badge=x.cls.exams.length===0?'<span class="badge-bad">시험없음</span>':
+      x.avg>=80?'<span class="badge-ok">우수</span>':
+      x.avg>=60?'<span class="badge-warn">보통</span>':'<span class="badge-bad">주의</span>';
+
+    var srows='';
+    cls.students.slice(0,5).forEach(function(s){
+      var v=x.le?s.scores[x.le]:null;
+      var cc=typeof v==='number'?(v>=90?'s90':v>=80?'s80':v>=70?'s70':'s60'):'';
+      srows+='<tr class="mrow" data-cn="'+encodeURIComponent(cls.cn)+'" data-sn="'+encodeURIComponent(s.name)+'" style="cursor:pointer">'+
+        '<td>'+s.name+'</td><td class="'+cc+'" style="font-weight:700;text-align:right">'+(v!==null&&v!==undefined?v:'-')+'</td></tr>';
+    });
+    if(cls.students.length>5)srows+='<tr><td colspan="2" style="color:var(--t3);font-size:.72rem">+'+( cls.students.length-5)+'명 더...</td></tr>';
+
+    var card=document.createElement('div');card.className='ac2';
+    card.innerHTML='<div class="ach">'+
+      '<div><h3>'+cls.cn+'</h3><div style="font-size:.72rem;color:var(--t3)">'+cls.tc+' · '+cls.students.length+'명 · '+cls.exams.length+'회</div></div>'+
+      badge+
+      '</div><div class="acb">'+
+      '<div style="display:flex;gap:14px;margin-bottom:10px">'+
+      '<div><div style="font-size:.68rem;color:var(--t3)">전체평균</div><div style="font-size:1.1rem;font-weight:900;color:'+col+'">'+x.avg.toFixed(1)+'</div></div>'+
+      '<div><div style="font-size:.68rem;color:var(--t3)">최신평균</div><div style="font-size:1.1rem;font-weight:900;color:var(--ac)">'+x.lAvg+'</div></div>'+
+      '<div><div style="font-size:.68rem;color:var(--t3)">최신최고</div><div style="font-size:1.1rem;font-weight:900;color:#059669">'+x.lMx+'</div></div>'+
+      '<div><div style="font-size:.68rem;color:var(--t3)">최신최저</div><div style="font-size:1.1rem;font-weight:900;color:#ef4444">'+x.lMn+'</div></div>'+
+      '</div><table class="mt">'+srows+'</table></div>';
+    grid.appendChild(card);
+  });
+}
+
+// ════════════════════════════════════════════════
+// 관리자 - 강사 분석
+// ════════════════════════════════════════════════
+function renderAdmTeacher(m){
+  var sec=document.createElement('div');sec.className='sec';
+  sec.innerHTML='<div class="sct">👨‍🏫 강사별 분석</div>';
+  var teachers=uniq(allCls.map(function(c){return c.tc;}).filter(Boolean));
+
+  // 강사별 KPI 테이블
+  var tableDiv=document.createElement('div');tableDiv.className='tw';tableDiv.style.marginBottom='20px';
+  var thead='<thead><tr><th>강사명</th><th>담당 반</th><th>학생 수</th><th>시험 횟수</th><th>전체 평균</th><th>최고점 평균</th><th>60점↓ 비율</th><th>활동 상태</th></tr></thead>';
+  var tbody='';
+  teachers.forEach(function(tc){
+    var mc=allCls.filter(function(c){return c.tc===tc;});
+    var stu=mc.reduce(function(a,c){return a+c.students.length;},0);
+    var exCnt=mc.reduce(function(a,c){return a+c.exams.length;},0);
+    var sc=[];
+    mc.forEach(function(cls){cls.students.forEach(function(s){sc=sc.concat(vsc(s,cls));});});
+    var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length).toFixed(1):'-';
+    var maxAvg=sc.length?(sc.reduce(function(a,b){return a>b?a:b;},0)).toFixed(0):'-';
+    var lo60=sc.length?(sc.filter(function(v){return v<60;}).length/sc.length*100).toFixed(1)+'%':'-';
+    var status=exCnt===0?'<span class="badge-bad">미입력</span>':
+      exCnt<3?'<span class="badge-warn">부족</span>':'<span class="badge-ok">활성</span>';
+    tbody+='<tr><td style="font-weight:700">'+tc+'</td><td>'+mc.length+'반</td><td>'+stu+'명</td>'+
+      '<td>'+exCnt+'회</td><td style="font-weight:700;color:var(--ac)">'+avg+'</td>'+
+      '<td>'+maxAvg+'</td><td style="color:#ef4444">'+lo60+'</td><td>'+status+'</td></tr>';
+  });
+  tableDiv.innerHTML='<div class="th2"><div class="tt2">강사별 성적 관리 현황</div></div>'+
+    '<div style="overflow-x:auto"><table class="dt"><'+thead+'<tbody>'+tbody+'</tbody></table></div>';
+  sec.appendChild(tableDiv);
+
+  // 강사별 아코디언 - 담당 반/학생 상세
+  var accDiv=document.createElement('div');
+  accDiv.innerHTML='<div class="sct" style="margin-top:4px">강사별 담당 학생 상세</div>';
+  teachers.forEach(function(tc){
+    var mc=allCls.filter(function(c){return c.tc===tc;});
+    var tot=mc.reduce(function(a,c){return a+c.students.length;},0);
+    var wrap=document.createElement('div');wrap.className='tts';
+    var btn=document.createElement('button');btn.className='ttg';
+    btn.innerHTML='👤 '+tc+' <span style="color:var(--t3);font-size:.76rem;font-weight:400">담당 '+mc.length+'개 반 · '+tot+'명</span><span class="ttar">▾</span>';
+    var cont=document.createElement('div');cont.className='ttc';
+    btn.onclick=function(){btn.classList.toggle('op');cont.classList.toggle('op');};
+    mc.forEach(function(cls){
+      var le=cls.exams[cls.exams.length-1]||'';
+      var div=document.createElement('div');div.style.borderBottom='1px solid var(--bd)';
+      var ch3=document.createElement('div');ch3.style.cssText='padding:10px 18px 6px;font-size:.82rem;font-weight:700;color:var(--ac)';ch3.textContent='📚 '+cls.cn;
+      div.appendChild(ch3);
+      var tbl=document.createElement('table');tbl.className='mt';tbl.style.cssText='width:calc(100% - 28px);margin:0 14px 10px';
+      var rh='<tr style="background:var(--su2)"><td style="font-weight:700">학생명</td><td style="font-weight:700">최신('+le+')</td><td style="font-weight:700">전체평균</td></tr>';
+      cls.students.forEach(function(s){
+        var sc2=vsc(s,cls);
+        var av=sc2.length?(sc2.reduce(function(a,b){return a+b;},0)/sc2.length).toFixed(1):'-';
+        var lv=le?s.scores[le]:null;
+        var ls=(lv!==null&&lv!==undefined)?lv:'-';
+        var cc=typeof lv==='number'?(lv>=90?'s90':lv>=80?'s80':lv>=70?'s70':'s60'):'';
+        rh+='<tr class="mrow" data-cn="'+encodeURIComponent(cls.cn)+'" data-sn="'+encodeURIComponent(s.name)+'" style="cursor:pointer">'+
+          '<td style="font-weight:600">'+s.name+'</td><td class="'+cc+'" style="font-weight:700">'+ls+'</td><td>'+av+'</td></tr>';
+      });
+      tbl.innerHTML=rh;div.appendChild(tbl);cont.appendChild(div);
+    });
+    wrap.appendChild(btn);wrap.appendChild(cont);accDiv.appendChild(wrap);
+  });
+  sec.appendChild(accDiv);
+  m.appendChild(sec);
+}
+
+// ════════════════════════════════════════════════
+// 관리자 - 학생 검색
+// ════════════════════════════════════════════════
+function renderAdmSearch(m){
+  var tot=allCls.reduce(function(a,c){return a+c.students.length;},0);
+  var sec=document.createElement('div');sec.className='sec';
+  sec.innerHTML='<div class="sct">🎓 전체 학생 검색</div>'+
+    '<div class="sbar" style="margin-bottom:16px">'+
+    '<label>학생 검색:</label>'+
+    '<input class="sb" id="asr" placeholder="이름 입력..." style="width:200px" oninput="aSearch(this)">'+
+    '<div class="ssep"></div>'+
+    '<span style="font-size:.8rem;color:var(--t3)">총 '+tot+'명</span>'+
+    '</div>'+
+    '<div id="asr_res" class="ag"></div>';
+  m.appendChild(sec);
+}
+
+function aSearch(inp){
+  var q=inp.value.trim(),res=document.getElementById('asr_res');
+  res.innerHTML='';if(!q)return;
+  allCls.forEach(function(cls){
+    cls.students.filter(function(s){return s.name.indexOf(q)>=0;}).forEach(function(s){
+      var sc=vsc(s,cls);
+      var avg=sc.length?(sc.reduce(function(a,b){return a+b;},0)/sc.length).toFixed(1):'-';
+      var rows='';
+      cls.exams.forEach(function(e){
+        var v=s.scores[e];
+        var cc=typeof v==='number'?(v>=90?'s90':v>=80?'s80':v>=70?'s70':'s60'):'';
+        rows+='<tr><td>'+e+'</td><td class="'+cc+'" style="font-weight:700;text-align:right">'+(v!==null&&v!==undefined?v:'-')+'</td></tr>';
+      });
+      var card=document.createElement('div');card.className='ac2';card.style.cursor='pointer';
+      card.onclick=function(){openMod(s,cls);};
+      card.innerHTML='<div class="ach"><div><h3>'+s.name+'</h3><div style="font-size:.72rem;color:var(--t3)">'+cls.cn+' · '+cls.tc+'</div></div>'+
+        '<div style="font-size:1rem;font-weight:900;color:var(--ac)">'+avg+'<span style="font-size:.68rem;font-weight:400">점</span></div></div>'+
+        '<div class="acb"><table class="mt">'+rows+'</table></div>';
+      res.appendChild(card);
+    });
+  });
+  if(!res.children.length)res.innerHTML='<p style="color:var(--t3);padding:16px">"'+q+'"에 해당하는 학생이 없습니다.</p>';
+}
+
+// ── 유틸 ───────────────────────────────────────
+function vsc(s,cls){return cls.exams.map(function(e){return s.scores[e];}).filter(function(v){return v!==null&&v!==undefined;});}
+function ag(v){if(v>=90)return 1;if(v>=80)return 2;if(v>=70)return 3;if(v>=60)return 4;return 5;}
+function agl(v){if(v>=90)return '수';if(v>=80)return '우';if(v>=70)return '미';if(v>=60)return '양';return '가';}
+function relG(r,t){var p=r/t;if(p<=.04)return 1;if(p<=.11)return 2;if(p<=.23)return 3;if(p<=.40)return 4;if(p<=.60)return 5;if(p<=.77)return 6;if(p<=.89)return 7;if(p<=.96)return 8;return 9;}
+function uniq(arr){var s={},r=[];arr.forEach(function(x){if(!s[x]){s[x]=1;r.push(x);}});return r;}
+function killCh(){if(ch){ch.destroy();ch=null;}ch2.forEach(function(c){try{c.destroy();}catch(e){}});ch2=[];}
+
+function drawCh(id,labels,data){
+  var isDark=document.documentElement.getAttribute('data-theme')==='dark';
+  var gc=isDark?'rgba(255,255,255,.06)':'rgba(0,0,0,.05)';
+  var tc=isDark?'#8b92b0':'#6b7280';
+  ch=new Chart(document.getElementById(id).getContext('2d'),{
+    type:'line',
+    data:{labels:labels,datasets:[{label:'점수',data:data,borderColor:'#3b6bff',backgroundColor:'rgba(59,107,255,.08)',borderWidth:2.5,pointBackgroundColor:'#3b6bff',pointRadius:5,tension:.35,fill:true}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:gc},ticks:{color:tc,font:{size:11}}},y:{min:0,max:100,grid:{color:gc},ticks:{color:tc,font:{size:11}}}}}
+  });
+}
+
+function togTh(){
+  var c=document.documentElement.getAttribute('data-theme');
+  var n=c==='dark'?'light':'dark';
+  document.documentElement.setAttribute('data-theme',n);
+  localStorage.setItem('3kth',n);setTic(n);
+}
+function setTic(th){var e=document.getElementById('tic');if(e)e.textContent=th==='dark'?'🌙':'☀️';}
+</script>
+</body>
+</html>
